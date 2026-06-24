@@ -99,6 +99,33 @@
             color: rgba(255, 255, 255, 0.8);
         }
 
+        /* Navigasi antar halaman */
+        .nav-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.75);
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 6px 14px;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .nav-link:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+        }
+
+        .nav-link.active {
+            background: rgba(255, 255, 255, 0.25);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.4);
+            font-weight: 600;
+        }
+
         /* Filter form */
         .filter-form {
             background: rgba(255, 255, 255, 0.15);
@@ -141,6 +168,21 @@
     </div>
 
     <div class="content-wrapper max-w-7xl mx-auto pt-4">
+
+        {{-- Navigasi antar halaman --}}
+        <div class="flex items-center gap-3 flex-wrap mb-4">
+            <a href="{{ url('/skripsi') }}" class="nav-link active">
+                Repositori Skripsi
+            </a>
+            <a href="{{ url('/staff') }}" class="nav-link">
+                Kinerja Staff (Eprints)
+            </a>
+            <a href="{{ url('/koha') }}" class="nav-link">
+                Aktivitas Pustakawan (Koha)
+            </a>
+            <a href="{{ url('/monitoring') }}" class="nav-link">Monitoring Terpadu</a>
+        </div>
+
         <div class="flex flex-col gap-4 mb-6">
             <div class="page-header">
                 <h1 class="text-2xl font-bold">Data Repositori Skripsi</h1>

@@ -103,8 +103,7 @@
         {{-- Navigasi --}}
         <div class="flex flex-col gap-3 mb-6">
             <div class="flex items-center gap-3 flex-wrap">
-                <a href="{{ url('/skripsi') }}" class="nav-link">← Repositori Skripsi</a>
-                <a href="{{ url('/staff') }}"   class="nav-link active">Kinerja Staff</a>
+                @include('skripsi.partials.navbar', ['active' => 'staff'])
             </div>
             <div class="page-header">
                 <h1 class="text-2xl font-bold">Monitoring Kinerja Staff Perpustakaan</h1>
@@ -140,11 +139,11 @@
         <div class="filter-form w-full mb-6">
             <form method="GET" action="{{ url('/staff') }}" class="flex flex-wrap gap-3 items-center w-full">
 
-                <select name="username" class="flex-1 min-w-40] px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none">
+                <select name="username" class="flex-1 min-w-45 px-3 py-2 border border-gray-300 rounded-lg text-sm outline-none">
                     <option value="">Semua Staff</option>
                     @foreach($staffList as $uname)
                         <option value="{{ $uname }}" {{ $selectedUsername == $uname ? 'selected' : '' }}>
-                            {{ $uname }}
+                            {{ $staffData[$uname] ?? $uname }}
                         </option>
                     @endforeach
                 </select>
@@ -178,6 +177,7 @@
                 <a href="{{ url('/staff') }}" class="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium transition">
                     Reset
                 </a>
+                <a href="{{ url('/monitoring') }}" class="nav-link">Monitoring Terpadu</a>
                 @endif
             </form>
         </div>
@@ -191,6 +191,25 @@
             <p class="text-xs text-gray-500 mb-4">Jumlah aksi yang tercatat per bulan dalam rentang {{ $startYear }}–{{ $endYear }}</p>
             <div class="relative w-full" style="height: 300px;">
                 <canvas id="staffChart"></canvas>
+            </div>
+        </div>
+
+        {{-- Charts: breakdown per jenis Aksi (pie + bar) --}}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            <div class="glass-card rounded-xl shadow-sm p-6">
+                <h2 class="text-lg font-bold text-gray-800 mb-1">Breakdown per Jenis Aksi</h2>
+                <p class="text-xs text-gray-500 mb-4">Distribusi aktivitas berdasarkan jenis aksi</p>
+                <div class="relative w-full" style="height: 280px;">
+                    <canvas id="actionPieChart"></canvas>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-xl shadow-sm p-6">
+                <h2 class="text-lg font-bold text-gray-800 mb-1">Jumlah per Aksi</h2>
+                <p class="text-xs text-gray-500 mb-4">Total tiap jenis aksi pada periode yang dipilih</p>
+                <div class="relative w-full" style="height: 280px;">
+                    <canvas id="actionBarChart"></canvas>
+                </div>
             </div>
         </div>
 
@@ -329,6 +348,55 @@
                         position: 'bottom',
                         labels: { boxWidth: 12, font: { size: 11 } }
                     }
+                }
+            }
+        });
+
+        // Chart: Breakdown per Aksi (Pie)
+        const actionPieCtx = document.getElementById('actionPieChart').getContext('2d');
+        new Chart(actionPieCtx, {
+            type: 'pie',
+            data: {
+                labels: @json($actionLabels),
+                datasets: [{
+                    data: @json($actionValues),
+                    backgroundColor: @json($actionColors),
+                    borderWidth: 1,
+                    borderColor: '#ffffff',
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } }
+                }
+            }
+        });
+
+        // Chart: Jumlah per Aksi (Bar)
+        const actionBarCtx = document.getElementById('actionBarChart').getContext('2d');
+        new Chart(actionBarCtx, {
+            type: 'bar',
+            data: {
+                labels: @json($actionLabels),
+                datasets: [{
+                    label: 'Jumlah Aksi',
+                    data: @json($actionValues),
+                    backgroundColor: @json($actionColors),
+                    borderRadius: 5,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: @json($actionLabels).length > 5 ? 'y' : 'x',
+                scales: {
+                    x: { beginAtZero: true, ticks: { precision: 0 } },
+                    y: { beginAtZero: true, ticks: { precision: 0 } }
+                },
+                plugins: {
+                    legend: { display: false }
                 }
             }
         });

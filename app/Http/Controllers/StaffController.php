@@ -8,7 +8,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 class StaffController extends Controller
 {
-    // Daftar staff perpustakaan
+    // Daftar staff perpustakaan beserta nama lengkap
     private array $staffList = [
         'mhn188',
         'hdh973',
@@ -35,6 +35,22 @@ class StaffController extends Controller
         'arr241',
     ];
 
+    // Ambil data staff lengkap dari DB (username => nama lengkap)
+    private function getStaffData(): array
+    {
+        $rows = DB::table('user')
+            ->whereIn('username', $this->staffList)
+            ->select(['username', 'name_given', 'name_family'])
+            ->get();
+
+        $result = [];
+        foreach ($rows as $r) {
+            $nama = trim(($r->name_given ?? '') . ' ' . ($r->name_family ?? ''));
+            $result[$r->username] = $nama ?: $r->username;
+        }
+        return $result;
+    }
+
     private array $bulanNames = [
         1 => 'Jan',
         2 => 'Feb',
@@ -53,6 +69,7 @@ class StaffController extends Controller
     public function index(Request $request)
     {
         $selectedUsername = $request->input('username', '');
+        $staffData        = $this->getStaffData(); // username => nama lengkap
         $startYear        = (int) $request->input('start_year', date('Y'));
         $endYear          = (int) $request->input('end_year',   date('Y'));
         $filterAction     = $request->input('action', '');
@@ -173,6 +190,20 @@ class StaffController extends Controller
         }
 
         // ------------------------------------------------------------------
+        // 2b. CHART BARU — breakdown per jenis Aksi (pie + bar)
+        // ------------------------------------------------------------------
+        $actionSummary = $allData->groupBy('action')
+            ->map(fn($rows) => $rows->count())
+            ->sortDesc();
+
+        $actionLabels = $actionSummary->keys()->toArray();
+        $actionValues = $actionSummary->values()->toArray();
+        $actionColors = [];
+        foreach ($actionLabels as $i => $label) {
+            $actionColors[] = $palette[$i % count($palette)];
+        }
+
+        // ------------------------------------------------------------------
         // 3. SUMMARY CARDS
         // ------------------------------------------------------------------
         $totalAktivitas = $allData->count();
@@ -238,6 +269,9 @@ class StaffController extends Controller
             'summaryTable'      => $summaryTable,
             'chartMonthLabels'  => $chartMonthLabels,
             'chartDatasets'     => $chartDatasets,
+            'actionLabels'      => $actionLabels,
+            'actionValues'      => $actionValues,
+            'actionColors'      => $actionColors,
             'totalAktivitas'    => $totalAktivitas,
             'totalStaff'        => $totalStaff,
             'topStaff'          => $topStaff,
@@ -245,6 +279,7 @@ class StaffController extends Controller
             'availableActions'  => $availableActions,
             'availableYears'    => $availableYears,
             'staffList'         => $this->staffList,
+            'staffData'         => $staffData,
             'selectedUsername'  => $selectedUsername,
             'startYear'         => $startYear,
             'endYear'           => $endYear,
